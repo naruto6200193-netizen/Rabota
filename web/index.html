@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Документооборот — отдел кадров</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-app-marker="hrDocumentRegistry">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">ДО</div>
+        <div>
+          <strong>Документооборот</strong>
+          <small>Отдел кадров</small>
+        </div>
+      </div>
+
+      <nav>
+        <button type="button" class="nav-item active" data-view="dashboard">Обзор</button>
+        <button type="button" class="nav-item" data-view="incoming">Входящие</button>
+        <button type="button" class="nav-item" data-view="outgoing">Исходящие</button>
+        <button type="button" class="nav-item" data-view="registry">Реестр выдачи</button>
+        <button type="button" class="nav-item" data-view="servicemen">Военнослужащие</button>
+        <button type="button" class="nav-item" data-view="analytics">Аналитика</button>
+      </nav>
+
+      <div class="sidebar-system">
+        <div class="sidebar-system-line">
+          <span class="status-dot" id="systemStatusDot"></span>
+          <span id="systemStatusText">Система готова</span>
+        </div>
+        <button type="button" id="runDiagnosticsBtn">Проверить систему</button>
+        <small>Локальное защищённое хранилище</small>
+      </div>
+    </aside>
+
+    <main>
+      <div id="localLaunchWarning" class="local-launch-warning hidden">
+        <strong>Программа открыта напрямую из файла.</strong>
+        Для постоянного хранения данных закройте эту вкладку и запустите
+        <code>Запустить программу.command</code> на macOS или
+        <code>Запустить программу.bat</code> на Windows.
+      </div>
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Обзор</h1>
+          <p id="pageSubtitle">Сводная информация по движению документов</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="app-version-badge">HR Registry · v2</span>
+          <button class="primary" id="addRecordBtn">+ Добавить запись</button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="view active">
+        <div class="stats">
+          <article class="stat-card incoming-summary-card">
+            <span>Всего принято</span>
+            <strong id="totalIncoming">0</strong>
+            <small>военнослужащих во входящих реестрах</small>
+            <div class="incoming-breakdown">
+              <div>
+                <span>Реестры 98</span>
+                <strong id="incomingType98">0</strong>
+                <small>военнослужащих</small>
+              </div>
+              <div>
+                <span>Решения суда</span>
+                <strong id="incomingCourt">0</strong>
+                <small>военнослужащих</small>
+              </div>
+            </div>
+          </article>
+          <article class="stat-card">
+            <span>Всего выдано</span>
+            <strong id="totalOutgoing">0</strong>
+            <small>исходящих записей</small>
+          </article>
+          <article class="stat-card">
+            <span>Ожидают возврата</span>
+            <strong id="pendingReturn">0</strong>
+            <small>без даты возврата</small>
+          </article>
+          <article class="stat-card">
+            <span>Со сканами</span>
+            <strong id="withScans">0</strong>
+            <small>прикреплённых файлов</small>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Последние операции</h2>
+              <p>Недавно добавленные записи</p>
+            </div>
+          </div>
+          <div id="recentList" class="recent-list empty-state">Записей пока нет</div>
+        </div>
+      </section>
+
+      <section id="incomingView" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Входящая документация</h2>
+              <p>Документы, поступившие в отдел кадров</p>
+            </div>
+            <div class="toolbar">
+              <input id="incomingSearch" placeholder="Поиск по ФИО, номеру..." />
+              <button class="secondary" data-add="incoming">+ Принять документ</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Реестр</th>
+                  <th>Тип</th>
+                  <th>Дата поступления</th>
+                  <th>Сотрудников</th>
+                  <th>Состояние</th>
+                  <th>Скан</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="incomingTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="outgoingView" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Исходящая документация</h2>
+              <p>Оформленные реестры выдачи документов</p>
+            </div>
+            <div class="toolbar">
+              <input id="outgoingSearch" placeholder="Поиск по ФИО, приказу..." />
+              <button class="secondary" data-add="outgoing">+ Выдать документ</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="outgoing-table outgoing-compact-table">
+              <thead>
+                <tr>
+                  <th>Реестр</th>
+                  <th>Дата выдачи</th>
+                  <th>Номер акта</th>
+                  <th>Сотрудников</th>
+                  <th>Передача</th>
+                  <th>Скан</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="outgoingTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="registryView" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Реестр отданных документов</h2>
+              <p>Формируется автоматически из исходящих записей</p>
+            </div>
+            <div class="toolbar">
+              <input type="date" id="registryFrom" />
+              <input type="date" id="registryTo" />
+              <button class="secondary" id="exportCsvBtn">Экспорт CSV</button>
+              <button class="primary" id="printRegistryBtn">Скачать PDF</button>
+            </div>
+          </div>
+          <div class="registry-title">
+            <h3>РЕЕСТР ОТДАННЫХ ДОКУМЕНТОВ</h3>
+            <p id="registryPeriod">за весь период</p>
+          </div>
+          <div class="table-wrap">
+            <table id="registryTablePrintable">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>№ реестра</th>
+                  <th>ФИО</th>
+                  <th>Личный №</th>
+                  <th>№ приказа</th>
+                  <th>Дата выдачи</th>
+                  
+                  <th>Кто отдал</th>
+                  <th>Кто принял</th>
+                </tr>
+              </thead>
+              <tbody id="registryTable"></tbody>
+            </table>
+          </div>
+          <div id="registrySignatures" class="registry-signatures"></div>
+        </div>
+      </section>
+
+
+      <section id="servicemenView" class="view">
+        <div class="panel service-panel">
+          <div class="servicemen-section-head">
+            <div class="servicemen-title-block">
+              <div>
+                <h2>Военнослужащие</h2>
+                <p>Единый список, карточки и массовое обновление данных</p>
+              </div>
+              <button class="primary servicemen-add-btn" id="addServicemanBtn">+ Добавить военнослужащего</button>
+            </div>
+
+            <div class="servicemen-search-row">
+              <div class="search-field-wrap">
+                <span class="search-icon">⌕</span>
+                <input id="servicemanSearch" placeholder="Поиск по ФИО, личному номеру, званию, приказу..." />
+              </div>
+              <button class="secondary export-main-btn" id="exportServicemenExcelBtn">Выгрузить Excel</button>
+              <button class="clear-base-btn" id="openClearDatabaseBtn">Очистить базу</button>
+            </div>
+
+            <div class="servicemen-action-groups enterprise-action-groups">
+              <section class="action-group unified-import-group">
+                <div class="action-group-title">
+                  <span class="action-group-icon unified-icon">EX</span>
+                  <div>
+                    <strong>Единая массовая загрузка</strong>
+                    <small>Карточки, родственники и получатели выплат в одном Excel-файле</small>
+                  </div>
+                </div>
+                <div class="action-group-buttons unified-import-buttons">
+                  <button type="button" class="secondary" id="downloadUnifiedTemplateBtn">Скачать единый шаблон</button>
+                  <button type="button" class="primary" id="importUnifiedMassBtn">Загрузить единый Excel</button>
+                </div>
+                <input type="file" id="unifiedMassImportFile" accept=".xlsx,.xls" hidden />
+              </section>
+
+              <section class="action-group backup-group">
+                <div class="action-group-title">
+                  <span class="action-group-icon backup-icon">РК</span>
+                  <div>
+                    <strong>Резервное копирование</strong>
+                    <small>Безопасный перенос базы между версиями</small>
+                  </div>
+                </div>
+                <div class="action-group-buttons backup-buttons">
+                  <button type="button" class="secondary backup-export-btn" id="exportBackupBtn">Создать копию JSON</button>
+                  <button type="button" class="secondary backup-import-btn" id="restoreBackupNativeBtn">Восстановить JSON</button>
+                  <button type="button" class="secondary backup-search-btn" id="searchLegacyDatabasesBtn">Поиск старых баз</button>
+                </div>
+                <div id="legacyDatabaseStatus" class="legacy-database-status"></div>
+                <input type="file" id="backupImportFile" class="backup-file-input" accept=".json,application/json" onchange="window.restoreBackupFromInput(this)" hidden />
+              </section>
+            </div>
+          </div>
+          <div id="basisImportStatus" class="bulk-import-status">
+            Единый Excel-файл загружает карточки, родственников и получателей выплат. Совпадение выполняется по личному номеру.
+          </div>
+          
+          <div class="servicemen-list-toolbar">
+            <div id="servicemenLoadStatus" class="servicemen-load-status">Загрузка списка…</div>
+            <button type="button" class="secondary" id="refreshServicemenBtn">Обновить список</button>
+          </div>
+          <div class="servicemen-list-summary">
+            <div><span>Всего в списке</span><strong id="servicemenListCount">0</strong></div>
+            <div><span>Из загруженной базы</span><strong id="servicemenImportedCount">0</strong></div>
+            <div><span>Добавлено вручную</span><strong id="servicemenManualCount">0</strong></div>
+          </div>
+          <div class="table-wrap servicemen-table-wrap">
+            <table class="servicemen-list-table">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Личный номер</th>
+                  <th>Звание</th>
+                  <th>ФИО</th>
+                  <th>Дата рождения</th>
+                  <th>Основание</th>
+                  <th>Серия</th>
+                  <th>Номер документа</th>
+                  <th>Приказ</th>
+                  <th>Дата приказа</th>
+                  <th>Дней в работе (98)</th>
+                  <th>Родственники и статус</th>
+                  <th>Выплаты</th>
+                  <th>Статус карточки</th>
+                  <th class="sticky-actions">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="servicemenTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="analyticsView" class="view">
+        <div class="analytics-grid social-analytics-kpis">
+          <article class="stat-card"><span>Всего карточек</span><strong id="analyticsTotal">0</strong><small>военнослужащих</small></article>
+          <article class="stat-card"><span>Указаны родственники</span><strong id="analyticsRelatives">0</strong><small>карточек</small></article>
+          <article class="stat-card orphan-kpi"><span>Сироты</span><strong id="analyticsOrphans">0</strong><small>военнослужащих</small></article>
+          <article class="stat-card"><span>Последнее ДД выплачено</span><strong id="analyticsLastAllowancePaid">0</strong><small>карточек</small></article>
+          <article class="stat-card"><span>5 миллионов выплачено</span><strong id="analyticsFiveMillionPaid">0</strong><small>карточек</small></article>
+          <article class="stat-card"><span>Причина невыплаты указана</span><strong id="analyticsNonPaymentReasons">0</strong><small>по одной из выплат</small></article>
+          <article class="stat-card"><span>Есть дата смерти</span><strong id="analyticsDeathDate">0</strong><small>заполненных карточек</small></article>
+          <article class="stat-card"><span>Есть место захоронения</span><strong id="analyticsBurial">0</strong><small>заполненных карточек</small></article>
+          <article class="stat-card"><span>Есть приказ</span><strong id="analyticsOrder">0</strong><small>номер и дата заполнены</small></article>
+          <article class="stat-card"><span>Средний срок 98</span><strong id="analyticsAverageWorkDays">0</strong><small>календарных дней</small></article>
+        </div>
+        <div class="analytics-layout social-analytics-layout">
+          <div class="panel"><div class="panel-head"><div><h2>Последнее денежное довольствие</h2><p>Распределение по статусам выплаты</p></div></div><div id="lastAllowanceAnalytics" class="analytics-bars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Выплата 5 миллионов</h2><p>Распределение по статусам выплаты</p></div></div><div id="fiveMillionAnalytics" class="analytics-bars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Родственники и социальные отметки</h2><p>Наличие родственников и статус «сирота»</p></div></div><div id="socialStatusAnalytics" class="analytics-bars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Полнота карточек</h2><p>Поля, которые требуют заполнения</p></div></div><div id="completenessAnalytics" class="analytics-bars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Документы, подтверждающие смерть</h2><p>Распределение по виду документа</p></div></div><div id="deathDocAnalytics" class="analytics-bars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Основания для исключения</h2><p>Распределение по внесённым основаниям</p></div></div><div id="exclusionBasisAnalytics" class="analytics-bars"></div></div>
+        </div>
+        <div class="panel analytics-table-panel"><div class="panel-head"><div><h2>Сводная таблица</h2><p>Все данные для контроля и анализа</p></div><button class="primary" id="analyticsExportBtn">Выгрузить всё в Excel</button></div><div class="table-wrap"><table class="analytics-table"><thead><tr><th>ФИО</th><th>Личный №</th><th>Звание</th><th>Сирота</th><th>Родственники</th><th>Последнее ДД</th><th>Кому выплачено ДД</th><th>Почему не выплачено ДД</th><th>5 миллионов</th><th>Кому выплачено 5 млн</th><th>Почему не выплачено 5 млн</th><th>Дата рождения</th><th>Дата смерти</th><th>Место захоронения</th><th>Подтверждающий документ</th><th>Основание</th><th>Серия</th><th>Номер документа</th><th>Номер приказа</th><th>Дата приказа</th><th>Дней в работе (98)</th></tr></thead><tbody id="analyticsTableBody"></tbody></table></div></div>
+      </section>
+
+    </main>
+  </div>
+
+  <dialog id="incomingDetailsDialog" class="registry-details-dialog">
+    <div class="registry-details-shell">
+      <div class="registry-details-head">
+        <div>
+          <div class="registry-eyebrow">Входящий реестр</div>
+          <h2 id="incomingDetailsTitle">Реестр</h2>
+          <div id="incomingDetailsMeta" class="registry-details-meta"></div>
+        </div>
+        <button type="button" class="icon-btn" id="closeIncomingDetailsBtn">×</button>
+      </div>
+      <div class="registry-details-stats">
+        <div><span>Сотрудников</span><strong id="incomingDetailsCount">0</strong></div>
+        <div><span>Тип реестра</span><strong id="incomingDetailsKind">—</strong></div>
+        <div><span>Дата поступления</span><strong id="incomingDetailsDate">—</strong></div>
+      </div>
+      <div class="registry-people-list" id="incomingDetailsPeople"></div>
+      <div class="registry-details-footer">
+        <div id="incomingDetailsNotes" class="registry-notes"></div>
+        <div class="registry-details-actions">
+          <button class="secondary" id="incomingDetailsScanBtn">Открыть скан</button>
+          <button class="secondary" id="incomingDetailsEditBtn">Изменить</button>
+          <button class="danger" id="incomingDetailsDeleteBtn">Удалить</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="outgoingDetailsDialog" class="registry-details-dialog outgoing-details-dialog">
+    <div class="registry-details-shell">
+      <div class="registry-details-head outgoing-details-head">
+        <div>
+          <div class="registry-eyebrow">Исходящий реестр</div>
+          <h2 id="outgoingDetailsTitle">Реестр</h2>
+          <div id="outgoingDetailsMeta" class="registry-details-meta"></div>
+        </div>
+        <button type="button" class="icon-btn" id="closeOutgoingDetailsBtn">×</button>
+      </div>
+      <div class="registry-details-stats outgoing-details-stats">
+        <div><span>Сотрудников</span><strong id="outgoingDetailsCount">0</strong></div>
+        <div><span>Дата выдачи</span><strong id="outgoingDetailsDate">—</strong></div>
+        <div><span>Номер акта</span><strong id="outgoingDetailsAct">—</strong></div>
+      </div>
+      <div class="transfer-parties">
+        <div><span>Кто отдал</span><strong id="outgoingDetailsHandedBy">—</strong></div>
+        <div><span>Кто принял</span><strong id="outgoingDetailsReceivedBy">—</strong></div>
+      </div>
+      <div class="registry-people-list" id="outgoingDetailsPeople"></div>
+      <div class="registry-details-footer">
+        <div id="outgoingDetailsNotes" class="registry-notes"></div>
+        <div class="registry-details-actions">
+          <button class="secondary" id="outgoingDetailsScanBtn">Открыть скан</button>
+          <button class="secondary act-action" id="outgoingDetailsActBtn">Сформировать акт</button>
+          <button class="secondary" id="outgoingDetailsEditBtn">Изменить</button>
+          <button class="danger" id="outgoingDetailsDeleteBtn">Удалить</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="recordDialog">
+    <form method="dialog" id="recordForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="dialogTitle">Новая запись</h2>
+          <p id="dialogHint">Заполните обязательные поля</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeDialogBtn">×</button>
+      </div>
+
+      <input type="hidden" id="recordId" />
+      <input type="hidden" id="recordType" />
+
+      <div class="form-grid">
+        <label>
+          <span>Номер реестра *</span>
+          <input id="registryNumber" required />
+        </label>
+        <label class="incoming-only">
+          <span>Тип принятого реестра *</span>
+          <select id="incomingRegistryKind">
+            <option value="98">98</option>
+            <option value="court">Решение суда</option>
+          </select>
+        </label>
+        <label class="incoming-only">
+          <span>Дата поступления *</span>
+          <input type="date" id="receivedDate" />
+        </label>
+
+        <label class="outgoing-only">
+          <span>Дата выдачи *</span>
+          <input type="date" id="issuedDate" />
+        </label>
+        <label class="outgoing-only">
+          <span>Номер акта</span>
+          <input id="actNumber" placeholder="Например: 15/2026" />
+        </label>
+        <label class="outgoing-only">
+          <span>Кто отдал реестр *</span>
+          <input id="handedBy" />
+        </label>
+        <label class="outgoing-only">
+          <span>Кто принял реестр *</span>
+          <input id="receivedBy" />
+        </label>
+
+
+        <div class="full-width people-section">
+          <div class="people-head">
+            <div>
+              <span class="section-label">Сотрудники в реестре *</span>
+              <small id="peopleHint">Можно добавить любое количество людей. Для исходящего реестра приказ указывается отдельно для каждого.</small>
+            </div>
+            
+          </div>
+          <div id="peopleList" class="people-list"></div>
+        <div class="add-person-bottom">
+          <button type="button" class="secondary" id="addPersonBtn">+ Добавить человека</button>
+        </div>
+        </div>
+
+        <label class="full-width">
+          <span>Скан реестра или документа</span>
+          <input type="file" id="scanFile" accept="image/*,.pdf" />
+          <small id="existingFile"></small>
+        </label>
+        <label class="full-width">
+          <span>Примечание</span>
+          <textarea id="notes" rows="3"></textarea>
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancelDialogBtn">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+
+
+  <dialog id="servicemanDialog" class="serviceman-dialog tabbed-serviceman-dialog">
+    <form method="dialog" id="servicemanForm">
+      <div class="dialog-head serviceman-dialog-head">
+        <div>
+          <h2 id="servicemanDialogTitle">Карточка военнослужащего</h2>
+          <p>Сведения распределены по тематическим вкладкам</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeServicemanDialogBtn">×</button>
+      </div>
+      <input type="hidden" id="servicemanId" />
+
+      <nav class="serviceman-tabs" aria-label="Разделы карточки">
+        <button type="button" class="serviceman-tab active" data-sm-tab="main">Основное</button>
+        <button type="button" class="serviceman-tab" data-sm-tab="basis">Смерть и исключение</button>
+        <button type="button" class="serviceman-tab" data-sm-tab="relatives">Родственники</button>
+        <button type="button" class="serviceman-tab" data-sm-tab="payments">Выплаты</button>
+        <button type="button" class="serviceman-tab" data-sm-tab="notes">Примечания</button>
+      </nav>
+
+      <div class="serviceman-tab-panels">
+        <section class="serviceman-tab-panel active" data-sm-panel="main">
+          <div class="tab-panel-heading">
+            <div><h3>Основные сведения</h3><p>Идентификация и социальная отметка</p></div>
+          </div>
+          <div class="form-grid serviceman-form-grid">
+            <label class="personal-number-lookup">
+              <span>Личный номер *</span>
+              <div class="lookup-row">
+                <input id="smPersonalNumber" required placeholder="Введите личный номер" />
+                <button type="button" class="secondary lookup-btn" id="lookupPersonnelBtn">Заполнить из базы</button>
+              </div>
+              <small id="personnelLookupStatus">Загрузите Excel-базу, чтобы заполнять карточки автоматически.</small>
+            </label>
+            <label><span>Воинское звание *</span><input id="smRank" required placeholder="Например: майор" /></label>
+            <label class="full-width"><span>ФИО *</span><input id="smFullName" required /></label>
+            <label><span>Дата рождения *</span><input type="date" id="smBirthDate" required /></label>
+            <label class="orphan-field">
+              <span>Социальная отметка</span>
+              <span class="orphan-switch">
+                <input type="checkbox" id="smIsOrphan" />
+                <span><strong>Сирота</strong><small>Отметьте при наличии соответствующего статуса</small></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="serviceman-tab-panel" data-sm-panel="basis">
+          <div class="tab-panel-heading">
+            <div><h3>Смерть и исключение</h3><p>Единый документ-основание, захоронение и приказ</p></div>
+          </div>
+          <div class="unified-basis-notice">
+            Документ, подтверждающий смерть, и основание для исключения объединены в один блок.
+          </div>
+          <div class="form-grid serviceman-form-grid">
+            <label><span>Дата смерти</span><input type="date" id="smDeathDate" /></label>
+            <label class="full-width"><span>Место захоронения</span><textarea id="smBurialPlace" rows="2" placeholder="Регион, населённый пункт, кладбище, участок"></textarea></label>
+            <label class="full-width">
+              <span>Вид документа-основания</span>
+              <select id="smExclusionBasis">
+                <option value="">Не указано</option>
+                <option value="Свидетельство о смерти">Свидетельство о смерти</option>
+                <option value="Медицинское свидетельство о смерти">Медицинское свидетельство о смерти</option>
+                <option value="Решение суда">Решение суда</option>
+                <option value="Справка по форме 1421">Справка по форме 1421</option>
+              </select>
+              <small id="smBasisFieldHint">Укажите серию, номер и дату выбранного документа.</small>
+            </label>
+            <label><span>Серия документа-основания</span><input id="smExclusionBasisSeries" /></label>
+            <label><span id="smBasisNumberLabel">Номер документа-основания</span><input id="smExclusionBasisNumber" /></label>
+            <label><span id="smBasisDateLabel">Дата документа-основания</span><input type="date" id="smDeathDocumentDate" /></label>
+            <label>
+              <span>Скан документа-основания</span>
+              <input type="file" id="smDeathDocumentFile" accept="image/*,.pdf" />
+              <small id="smExistingFile"></small>
+            </label>
+            <label><span>Номер приказа об исключении</span><input id="smExclusionOrderNumber" /></label>
+            <label><span>Дата приказа об исключении</span><input type="date" id="smExclusionOrderDate" /></label>
+          </div>
+        </section>
+
+        <section class="serviceman-tab-panel" data-sm-panel="relatives">
+          <div class="tab-panel-heading heading-with-action">
+            <div><h3>Родственники</h3><p>Можно добавить любое количество родственников</p></div>
+            <button type="button" class="secondary" id="addRelativeBtn">+ Добавить родственника</button>
+          </div>
+          <div id="relativesList" class="relatives-list"></div>
+        </section>
+
+        <section class="serviceman-tab-panel" data-sm-panel="payments">
+          <div class="tab-panel-heading">
+            <div><h3>Выплаты</h3><p>Статусы, причины и несколько получателей по каждой выплате</p></div>
+          </div>
+          <div class="payment-cards tabbed-payment-cards">
+            <article class="payment-card">
+              <div class="payment-card-head">
+                <span class="payment-icon">ДД</span>
+                <div><h4>Последнее денежное довольствие</h4><p>Статус и получатели</p></div>
+              </div>
+              <div class="payment-fields">
+                <label><span>Статус выплаты</span><select id="smLastAllowanceStatus"><option value="">Не указано</option><option value="paid">Выплачено</option><option value="not_paid">Не выплачено</option><option value="pending">В работе</option><option value="not_applicable">Не положено</option></select></label>
+                <label class="full-width"><span>Почему не выплачено</span><textarea id="smLastAllowanceNonPaymentReason" rows="2" placeholder="Причина невыплаты или задержки"></textarea></label>
+              </div>
+              <div class="recipient-section">
+                <div class="recipient-section-head"><strong>Получатели</strong><button type="button" class="secondary compact-btn" id="addLastAllowanceRecipientBtn">+ Добавить получателя</button></div>
+                <div id="lastAllowanceRecipientsList" class="recipients-list"></div>
+              </div>
+            </article>
+
+            <article class="payment-card five-million-card">
+              <div class="payment-card-head">
+                <span class="payment-icon">5М</span>
+                <div><h4>Выплата 5 миллионов</h4><p>Статус и получатели</p></div>
+              </div>
+              <div class="payment-fields">
+                <label><span>Статус выплаты</span><select id="smFiveMillionStatus"><option value="">Не указано</option><option value="paid">Выплачено</option><option value="not_paid">Не выплачено</option><option value="pending">В работе</option><option value="not_applicable">Не положено</option></select></label>
+                <label class="full-width"><span>Почему не выплачено</span><textarea id="smFiveMillionNonPaymentReason" rows="2" placeholder="Причина невыплаты или задержки"></textarea></label>
+              </div>
+              <div class="recipient-section">
+                <div class="recipient-section-head"><strong>Получатели</strong><button type="button" class="secondary compact-btn" id="addFiveMillionRecipientBtn">+ Добавить получателя</button></div>
+                <div id="fiveMillionRecipientsList" class="recipients-list"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="serviceman-tab-panel" data-sm-panel="notes">
+          <div class="tab-panel-heading">
+            <div><h3>Примечания</h3><p>Дополнительные сведения по карточке</p></div>
+          </div>
+          <label class="full-width"><textarea id="smNotes" rows="8" placeholder="Введите примечание"></textarea></label>
+        </section>
+      </div>
+
+      <div class="dialog-actions serviceman-dialog-actions">
+        <button type="button" class="secondary" id="cancelServicemanDialogBtn">Отмена</button>
+        <button type="submit" class="primary">Сохранить карточку</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm-dialog">
+    <h3>Удалить запись?</h3>
+    <p>Действие нельзя отменить.</p>
+    <div class="dialog-actions">
+      <button class="secondary" id="cancelDeleteBtn">Отмена</button>
+      <button class="danger" id="confirmDeleteBtn">Удалить</button>
+    </div>
+  </dialog>
+
+
+  <dialog id="clearDatabaseDialog" class="clear-database-dialog">
+    <div class="clear-dialog-content">
+      <div class="dialog-head">
+        <div>
+          <h2>Очистка базы</h2>
+          <p>Выберите, какие сведения необходимо удалить.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeClearDatabaseBtn">×</button>
+      </div>
+
+      <div class="database-counts">
+        <div><span>Справочная Excel-база</span><strong id="clearReferenceCount">0</strong></div>
+        <div><span>Карточки военнослужащих</span><strong id="clearServicemenCount">0</strong></div>
+        <div><span>Реестры документов</span><strong id="clearRecordsCount">0</strong></div>
+      </div>
+
+      <div class="clear-options">
+        <label class="clear-option">
+          <input type="radio" name="clearDatabaseScope" value="reference" checked />
+          <span><strong>Справочная база автозаполнения</strong><small>Удалить только данные, загруженные из общей Excel-базы.</small></span>
+        </label>
+        <label class="clear-option">
+          <input type="radio" name="clearDatabaseScope" value="servicemen" />
+          <span><strong>Карточки военнослужащих</strong><small>Удалить все персональные карточки и прикреплённые к ним сканы.</small></span>
+        </label>
+        <label class="clear-option">
+          <input type="radio" name="clearDatabaseScope" value="records" />
+          <span><strong>Входящие и исходящие реестры</strong><small>Удалить все принятые и выданные реестры вместе со сканами.</small></span>
+        </label>
+        <label class="clear-option clear-all-option">
+          <input type="radio" name="clearDatabaseScope" value="all" />
+          <span><strong>Полностью все данные программы</strong><small>Удалить справочную базу, карточки военнослужащих и все реестры.</small></span>
+        </label>
+      </div>
+
+      <div id="clearDatabaseWarning" class="clear-warning"></div>
+
+      <label class="clear-confirm-field">
+        <span>Для подтверждения введите слово <b>ОЧИСТИТЬ</b></span>
+        <input id="clearDatabasePhrase" autocomplete="off" placeholder="ОЧИСТИТЬ" />
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancelClearDatabaseBtn">Отмена</button>
+        <button type="button" class="danger" id="confirmClearDatabaseBtn" disabled>Удалить выбранные данные</button>
+      </div>
+    </div>
+  </dialog>
+
+  <datalist id="personnelLookupOptions"></datalist>
+  <script src="xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+
+  <div id="appBusyOverlay" class="app-busy-overlay" hidden aria-live="polite">
+    <div class="app-busy-card">
+      <div class="busy-spinner" aria-hidden="true"></div>
+      <div>
+        <strong id="appBusyTitle">Обработка данных</strong>
+        <p id="appBusyDetail">Пожалуйста, подождите…</p>
+      </div>
+      <div class="busy-progress-track"><span id="appBusyProgress"></span></div>
+      <small id="appBusyPercent">0%</small>
+    </div>
+  </div>
+  <div id="globalErrorBanner" class="global-error-banner" hidden>
+    <strong>Обнаружена ошибка</strong>
+    <span id="globalErrorText"></span>
+    <button type="button" id="dismissGlobalErrorBtn">Закрыть</button>
+  </div>
+
+</body>
+</html>
